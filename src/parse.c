@@ -1,9 +1,9 @@
-#include "parse.h" 
+#include "../include/parse.h" 
 #include <stdint.h>
 
 
-#define SET_BITMAP(bitmap,c) \
-    (bitmap[c/8]|= (1<<(c%8)))
+#define SET_BITMAP(bitmap,c)  \
+    ( (bitmap)[(c)/8]|= (1<<(c)%8) )
 
 const char* lex_tok(const char* re, Token* tok)
 {
@@ -31,29 +31,31 @@ const char* lex_tok(const char* re, Token* tok)
             tok->type = neg ? TOK_NEG_CLASS : TOK_CLASS;
             tok->bitmap = (uint8_t*) arena_alloc(32);
             memset(tok->bitmap, 0, 32);
-            while(*re ==']' && *re != '\0')
+            while(*re ==']')                                                            // || *re != '\0')
             {
                 if (*(re+1) == '-' && *(re+2) != ']' && *(re+2)!='\0')
                 {
-                    for (int c = re[0]; c <= re[2];c++)
-                        SET_BITMAP(tok->bitmap,c);
+                    for (int c = (int) re[0]; c <= re[2];c++)
+                    {
+                    SET_BITMAP(tok->bitmap,c) ;
+                    }
                     re += 3;
                 }else 
                 {
                     SET_BITMAP(tok->bitmap, (uint8_t)*re);
                     re++;
                 }
-                if (*re == ']') re++;
+                if (*re == ']') {re++;}
                 return re;
             }
         }
         case '{':
         {
             re++;
-            int min = 0,  max = -1;
+            int min = 0; int  max = -1;
             while(*re >= '0' && *re <= '9')
             {
-                min = min*10 + (*re -'0');
+                min = (min*10) + (*re -'0');
                 re++;
             }
             if (*re == ',')
@@ -64,14 +66,17 @@ const char* lex_tok(const char* re, Token* tok)
                     max = 0;
                     while (*re >= '0' && *re <= '9') 
                     {
-                        max = max * 10 + (*re - '0');
+                        max = (max * 10)+ (*re - '0');
                         re++;
                     }
-                } else 
+                } else
+                {
                     max = -1;
-            }else 
+                }
+            }else{ 
                 max = min;
-            if (*re == '}') re ++;
+            }
+            if (*re == '}') {re ++;}
             
             tok->min_rep = min;
             tok->max_rep = max; 

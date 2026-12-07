@@ -1,4 +1,4 @@
-#include "regexcore.h"
+#include "../include/regexcore.h"
 
 // inspiration from: "https://github.com/sdht0/automata-from-regex"
 
@@ -6,10 +6,11 @@
 // arena allocation instead of calling malloc everytime.
 void *arena_alloc(size_t size)
 {
-    size = (size + 7) & ~7;//not original idea, got it from online
-    if (arena_idx + size > AREANA_SIZE)
+    size = (size + 7) & ~7; //not original idea, got it from online
+    if ( arena_idx + size > (size_t) AREANA_SIZE)
     {
-        fprintf(stderr, "Error: Compilation error, Memory limit exceeded");
+        int _ = fprintf(stderr, "Error: Compilation error, Memory limit exceeded");
+        _ = fflush(stderr);
         exit(1);
     }
     void *ptr = &gbl_arena[arena_idx] ;
@@ -26,7 +27,8 @@ int alloc_nfa_node(void)
 {
     if (nfa_idx >= MAX_NFA_STATES)
     {
-        fprintf(stderr, "Error: Compilation Error, NFA nodes limit exceed");
+       int _ = fprintf(stderr, "Error: Compilation Error, NFA nodes limit exceed");
+        _ = fflush(stderr);
         exit(1);
     }
     int id = nfa_idx ++;
@@ -67,8 +69,8 @@ static int clone_map[MAX_NFA_STATES];
 
 static int clone_node(int id)
 {
-    if (id == -1) return -1;
-    if (clone_map[id] != -1 ) return clone_map[id];
+    if (id == -1) {return -1;}
+    if (clone_map[id] != -1 ) {return clone_map[id];}
 
     int nw =alloc_nfa_node();
     clone_map[id] = nw;
@@ -169,7 +171,7 @@ NFAFragment rep_frag(NFAFragment base, int min, int max)
     return result;
 }
 
-NFAFragment star_fragment(NFAFragment f1)
+static NFAFragment star_fragment(NFAFragment f1)
 {
     int start = alloc_nfa_node();
     int end = alloc_nfa_node();

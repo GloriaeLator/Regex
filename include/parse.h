@@ -13,7 +13,7 @@ typedef enum {
     TOK_CONCAT,  
     TOK_LPAREN, 
     TOK_RPAREN, 
-    TOK_EOF
+    TOK_EOF,
 } TokenType;
 
 typedef struct {
