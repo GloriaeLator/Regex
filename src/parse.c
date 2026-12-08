@@ -31,7 +31,7 @@ const char* lex_tok(const char* re, Token* tok)
             tok->type = neg ? TOK_NEG_CLASS : TOK_CLASS;
             tok->bitmap = (uint8_t*) arena_alloc(32);
             memset(tok->bitmap, 0, 32);
-            while(*re ==']')                                                            // || *re != '\0')
+            while(*re ==']')
             {
                 if (*(re+1) == '-' && *(re+2) != ']' && *(re+2)!='\0')
                 {

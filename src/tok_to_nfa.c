@@ -1,9 +1,9 @@
-#include "parse.h"
-#include "regexcore.h"
+#include "../include/parse.h"
+#include "../include/regexcore.h"
 
 #define MAX_STACK 1024
 
-int precedence(TokenType type)
+static int precedence(TokenType type)
 {
     switch (type)
     {
@@ -12,7 +12,7 @@ int precedence(TokenType type)
         default: return 0;
     }
 }
-void eval_op (TokenType op, NFAFragment* frag_stack, int* f_top)
+static void eval_op (TokenType op, NFAFragment* frag_stack, int* f_top)
 {
     if (op== TOK_CONCAT)
     {
@@ -27,7 +27,7 @@ void eval_op (TokenType op, NFAFragment* frag_stack, int* f_top)
     }
 }
 
-NFAFragment regex_to_nfa(const char* regex_str)
+static NFAFragment regex_to_nfa(const char* regex_str)
 {
     Token tokens[MAX_STACK];
     int tok_count = 0;

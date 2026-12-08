@@ -9,9 +9,11 @@ void *arena_alloc(size_t size)
     size = (size + 7) & ~7; //not original idea, got it from online
     if ( arena_idx + size > (size_t) AREANA_SIZE)
     {
-        int _ = fprintf(stderr, "Error: Compilation error, Memory limit exceeded");
+        int _ = fprintf(stderr, "Error: Compilation error, Memory limit exceeded"); 
+        // not handling the error in fprintf
         _ = fflush(stderr);
-        exit(1);
+        _Exit(1); 
+        //exit(1); apparently isn't thread safe, clangd is warning me, lol 
     }
     void *ptr = &gbl_arena[arena_idx] ;
     arena_idx += size ;
@@ -28,8 +30,9 @@ int alloc_nfa_node(void)
     if (nfa_idx >= MAX_NFA_STATES)
     {
        int _ = fprintf(stderr, "Error: Compilation Error, NFA nodes limit exceed");
-        _ = fflush(stderr);
-        exit(1);
+       _ = fflush(stderr);
+       _Exit(1);
+        //exit(1);
     }
     int id = nfa_idx ++;
     nfa_graph[id].type = EDGE_EPSILON;
@@ -89,7 +92,7 @@ NFAFragment clone_frag(NFAFragment original)
 
     NFAFragment copy = {
         .start_state = clone_node(original.start_state), 
-        .end_state= clone_map[original.end_state] 
+        .end_state= clone_map[original.end_state], 
     };
     return copy;
 }
