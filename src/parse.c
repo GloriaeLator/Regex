@@ -1,9 +1,10 @@
-#include "../include/parse.h" 
-#include <stdint.h>
-
+#include "../include/parse.h"
+#include "../include/regexcore.h"
 
 #define SET_BITMAP(bitmap,c)  \
     ( (bitmap)[(c)/8]|= (1<<(c)%8) )
+
+#define LEX_ERR(m)  do { tok->msg = (m); return NULL; } while (0)
 
 const char* lex_tok(const char* re, Token* tok)
 {
@@ -31,53 +32,64 @@ const char* lex_tok(const char* re, Token* tok)
             tok->type = neg ? TOK_NEG_CLASS : TOK_CLASS;
             tok->bitmap = (uint8_t*) arena_alloc(32);
             memset(tok->bitmap, 0, 32);
-            while(*re ==']')
+            if (*re == ']') {LEX_ERR("empty character class");}
+            while(*re != ']' && *re != '\0')
             {
                 if (*(re+1) == '-' && *(re+2) != ']' && *(re+2)!='\0')
                 {
-                    for (int c = (int) re[0]; c <= re[2];c++)
+                    if ((uint8_t) re[0] > (uint8_t) re[2]) {LEX_ERR("invalid range in character class");}
+                    for (int c = (uint8_t) re[0]; c <= (uint8_t) re[2];c++)
                     {
                     SET_BITMAP(tok->bitmap,c) ;
                     }
                     re += 3;
-                }else 
+                }else
                 {
                     SET_BITMAP(tok->bitmap, (uint8_t)*re);
                     re++;
                 }
-                if (*re == ']') {re++;}
-                return re;
             }
+            if (*re != ']') {LEX_ERR("missing ']'");}
+            return re + 1;
         }
         case '{':
         {
             re++;
             int min = 0; int  max = -1;
+            bool has_min = false; bool has_max = false;
             while(*re >= '0' && *re <= '9')
             {
                 min = (min*10) + (*re -'0');
+                if (min > MAX_REP) {LEX_ERR("repetition count too large");}
+                has_min = true;
                 re++;
             }
             if (*re == ',')
             {
                 re++;
-                if (*re >= '0' && *re <= '9') 
+                if (*re >= '0' && *re <= '9')
                 {
+                    has_max = true;
                     max = 0;
-                    while (*re >= '0' && *re <= '9') 
+                    while (*re >= '0' && *re <= '9')
                     {
                         max = (max * 10)+ (*re - '0');
+                        if (max > MAX_REP) {LEX_ERR("repetition count too large");}
                         re++;
                     }
                 } else
                 {
                     max = -1;
                 }
-            }else{ 
+            }else{
                 max = min;
             }
-            if (*re == '}') {re ++;}
-            
+            if (!has_min && !has_max) {LEX_ERR("empty repetition count");}
+            if (*re != '}') {LEX_ERR("missing '}'");}
+            re++;
+            if (max != -1 && max < min) {LEX_ERR("min repeat is greater than max");}
+
+            tok->type = TOK_REP;
             tok->min_rep = min;
             tok->max_rep = max; 
 

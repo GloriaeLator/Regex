@@ -14,17 +14,20 @@
 
 typedef enum EdgeType
 {
-    EDGE_LITERAL, EDGE_EPSILON, EDGE_CLASS, EDGE_NEG_CLASS
+    EDGE_LITERAL, EDGE_EPSILON, EDGE_CLASS, EDGE_NEG_CLASS,
 } EdgeType;
 
 typedef struct
 {
-    EdgeType type;
+    uint8_t type;
     uint8_t c;
-    int out1; 
-    int out2;
+    int16_t out1;
+    int16_t out2;
     uint8_t * bitmap;
 }NFANode;
+
+_Static_assert(MAX_NFA_STATES <= INT16_MAX,
+        "NFANode out1/out2 are int16_t: MAX_NFA_STATES must fit");
 
 typedef struct
 {
@@ -32,25 +35,24 @@ typedef struct
     int end_state;
 } NFAFragment;
 
-//global arena array to reduce the heap allocat:wionion and freeing
-static uint8_t gbl_arena[AREANA_SIZE]; 
-static size_t arena_idx = 0;
+extern NFANode nfa_graph[MAX_NFA_STATES];
+extern int nfa_idx;
 
-static NFANode nfa_graph[MAX_NFA_STATES];
-static int nfa_idx = 0; 
-
-//function defintions
 
 void *arena_alloc(size_t);
 void arena_reset(void);
 int alloc_nfa_node(void);
+void nfa_reset(void);
 NFAFragment lit_frag(uint8_t);
 NFAFragment clone_frag(NFAFragment);
 NFAFragment class_frag(uint8_t *,bool);
 NFAFragment alt_frag(NFAFragment,NFAFragment);
 NFAFragment join_frag(NFAFragment, NFAFragment);
 NFAFragment rep_frag(NFAFragment, int, int);
+NFAFragment opt_frag(NFAFragment);
 NFAFragment star_frag(NFAFragment);
+
+void epsilon_subset(int, uint32_t *);
 
 #endif
 

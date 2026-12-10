@@ -3,17 +3,21 @@
 // inspiration from: "https://github.com/sdht0/automata-from-regex"
 
 
+NFANode nfa_graph[MAX_NFA_STATES];
+int nfa_idx = 0;
+
+//global arena array to reduce the heap allocation and freeing
+static uint8_t gbl_arena[AREANA_SIZE];
+static size_t arena_idx = 0;
+
 // arena allocation instead of calling malloc everytime.
 void *arena_alloc(size_t size)
 {
     size = (size + 7) & ~7; //not original idea, got it from online
     if ( arena_idx + size > (size_t) AREANA_SIZE)
     {
-        int _ = fprintf(stderr, "Error: Compilation error, Memory limit exceeded"); 
-        // not handling the error in fprintf
-        _ = fflush(stderr);
-        _Exit(1); 
-        //exit(1); apparently isn't thread safe, clangd is warning me, lol 
+        fputs("Error: Compilation error, Memory limit exceeded\n", stderr);
+        _Exit(1); //exit(1); apparently isn't thread safe, clangd is warning me, lol
     }
     void *ptr = &gbl_arena[arena_idx] ;
     arena_idx += size ;
@@ -22,23 +26,30 @@ void *arena_alloc(size_t size)
 
 void arena_reset(void)
 {
-    arena_idx = 0; 
+    arena_idx = 0;
 }
 
 int alloc_nfa_node(void)
 {
     if (nfa_idx >= MAX_NFA_STATES)
     {
-       int _ = fprintf(stderr, "Error: Compilation Error, NFA nodes limit exceed");
-       _ = fflush(stderr);
-       _Exit(1);
-        //exit(1);
+        fputs("Error: Compilation Error, NFA nodes limit exceeded\n", stderr);
+        _Exit(1);
     }
     int id = nfa_idx ++;
     nfa_graph[id].type = EDGE_EPSILON;
+    nfa_graph[id].c = 0;
+    nfa_graph[id].bitmap = NULL;
     nfa_graph[id].out1 = -1;
     nfa_graph[id].out2 = -1;
     return  id;
+}
+
+// call before compiling a new pattern
+void nfa_reset(void)
+{
+    nfa_idx = 0;
+    arena_reset();
 }
 
 
@@ -72,10 +83,10 @@ static int clone_map[MAX_NFA_STATES];
 
 static int clone_node(int id)
 {
-    if (id == -1) {return -1;}
+    if (id < 0) {return id;} // -1 = no edge, -2 = exit marker: keep as is
     if (clone_map[id] != -1 ) {return clone_map[id];}
 
-    int nw =alloc_nfa_node();
+    int nw = alloc_nfa_node();
     clone_map[id] = nw;
     nfa_graph[nw].type = nfa_graph[id].type;
     nfa_graph[nw].c = nfa_graph[id].c;
@@ -90,8 +101,9 @@ NFAFragment clone_frag(NFAFragment original)
 {
     memset(clone_map, -1, sizeof(clone_map));
 
-    NFAFragment copy = {
-        .start_state = clone_node(original.start_state), 
+    NFAFragment copy = 
+    {
+        .start_state = clone_node(original.start_state),
         .end_state= clone_map[original.end_state], 
     };
     return copy;
@@ -122,59 +134,29 @@ NFAFragment join_frag(NFAFragment base, NFAFragment next)
     nfa_graph[base.end_state].type = EDGE_EPSILON;
     nfa_graph[base.end_state].out1 = next.start_state;
     nfa_graph[base.end_state].out2 = -1; 
-    NFAFragment frag = { 
-        .start_state = base.start_state, 
-        .end_state = next.end_state 
-    };
+    NFAFragment frag = { .start_state = base.start_state, .end_state = next.end_state };
     
     return frag;
 }
-NFAFragment rep_frag(NFAFragment base, int min, int max) 
+
+NFAFragment opt_frag(NFAFragment f1)
 {
-    NFAFragment result;
-    bool assigned = false;
- 
+    int start = alloc_nfa_node();
+    int end = alloc_nfa_node();
 
-    for (int i = 0; i < min; i++) {
-        NFAFragment clone = (i == 0) ? base : clone_frag(base);
-        if (!assigned) {
-            result = clone;
-            assigned = true;
-        } else {
-            result = join_frag(result, clone);
-        }
-    }
-    
+    nfa_graph[start].type = EDGE_EPSILON;
+    nfa_graph[start].out1 = f1.start_state;
+    nfa_graph[start].out2 = end;
 
-    if (max > min) {
-        for (int i = min; i < max; i++) {
-            NFAFragment optional_branch = clone_frag(base);
-            
-           
-            int bypass_start = alloc_nfa_node();
-            int bypass_end = alloc_nfa_node();
-            
-            nfa_graph[bypass_start].type = EDGE_EPSILON;
-            nfa_graph[bypass_start].out1 = optional_branch.start_state;
-            nfa_graph[bypass_start].out2 = bypass_end;
-            
-            nfa_graph[optional_branch.end_state].type = EDGE_EPSILON;
-            nfa_graph[optional_branch.end_state].out1 = bypass_end;
-            
-            NFAFragment optional_frag = { .start_state = bypass_start, .end_state = bypass_end };
-            
-            if (!assigned) {
-                result = optional_frag;
-                assigned = true;
-            } else {
-                result = join_frag(result, optional_frag);
-            }
-        }
-    }
-    return result;
+    nfa_graph[f1.end_state].type = EDGE_EPSILON;
+    nfa_graph[f1.end_state].out1 = end;
+    nfa_graph[f1.end_state].out2 = -1;
+
+    NFAFragment frag = { .start_state = start, .end_state = end };
+    return frag;
 }
 
-static NFAFragment star_fragment(NFAFragment f1)
+NFAFragment star_frag(NFAFragment f1)
 {
     int start = alloc_nfa_node();
     int end = alloc_nfa_node();
@@ -190,3 +172,29 @@ static NFAFragment star_fragment(NFAFragment f1)
     NFAFragment frag = {.start_state = start, .end_state = end};
     return frag; 
 }
+
+
+NFAFragment rep_frag(NFAFragment base, int min, int max)
+{
+    int s = alloc_nfa_node();
+    NFAFragment result = { .start_state = s, .end_state = s };
+
+    for (int i = 0; i < min; i++)
+    {
+        result = join_frag(result, clone_frag(base));
+    }
+
+    if (max == -1) 
+    {
+        return join_frag(result, star_frag(clone_frag(base)));
+    }
+
+    for (int i = min; i < max; i++)
+    {
+        result = join_frag(result, opt_frag(clone_frag(base)));
+    }
+    return result;
+}
+
+// In this e-NFA there is only one type of directed edge from a node, though there might be multiple
+// edges of the same type.
