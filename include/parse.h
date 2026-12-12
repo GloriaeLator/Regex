@@ -1,7 +1,7 @@
 #ifndef PARSE_H
 #define PARSE_H
 
-#include <stdint.h>
+#include "regexcore.h"
 
 typedef enum {
     TOK_LITERAL,      
@@ -28,6 +28,7 @@ typedef struct {
 #define MAX_REP 1000    
 
 const char* lex_tok(const char*, Token*);
+bool regex_to_nfa(const char* , NFAFragment* , const char** );
 
 #endif
 

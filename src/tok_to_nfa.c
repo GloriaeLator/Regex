@@ -141,7 +141,7 @@ bool regex_to_nfa(const char* regex_str, NFAFragment* out, const char** err)
                 }op_stack[++o_top] = tok.type;
                 break;
             default: break;
-        }   
+        }
 
     }
     while(o_top >= 0)

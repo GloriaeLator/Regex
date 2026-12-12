@@ -11,6 +11,8 @@
 
 #define AREANA_SIZE (1024*1024)
 #define MAX_NFA_STATES 2048
+#define MAX_DFA_STATES 1024
+#define WORDS_PER_SET (MAX_NFA_STATES / 32)
 
 typedef enum EdgeType
 {
@@ -38,6 +40,12 @@ typedef struct
 extern NFANode nfa_graph[MAX_NFA_STATES];
 extern int nfa_idx;
 
+extern uint8_t byte_class[256];
+extern int nclasses;
+extern uint32_t dfa_states[MAX_DFA_STATES][WORDS_PER_SET];
+extern bool dfa_end[MAX_DFA_STATES];
+extern int16_t dfa_traversal[MAX_DFA_STATES][256];
+extern int dfa_idx;
 
 void *arena_alloc(size_t);
 void arena_reset(void);
@@ -52,7 +60,9 @@ NFAFragment rep_frag(NFAFragment, int, int);
 NFAFragment opt_frag(NFAFragment);
 NFAFragment star_frag(NFAFragment);
 
-void epsilon_subset(int, uint32_t *);
+void make_dfa(const NFAFragment*);
+
+bool match_dfa(const char *);
 
 #endif
 

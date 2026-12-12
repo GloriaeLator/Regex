@@ -1,22 +1,33 @@
 TARGET  := regex
 SRC_DIR := src
-BUILD   := build
+INC_DIR := include
 
-CC ?= gcc
-CPPFLAGS := -Iinclude -MMD -MP
-CFLAGS   := -Wall -Wextra -O2 -g
+CC       := gcc
+CPPFLAGS := -I$(INC_DIR) -MMD -MP
+WARN     := -Wall -Wextra -Wpedantic -Wshadow
+CFLAGS   := -std=c11 $(WARN) -O2 -g
 LDFLAGS  :=
 LDLIBS   :=
+
+ifeq ($(DEBUG),1)
+BUILD   := build/debug
+CFLAGS  := -std=c11 $(WARN) -O0 -g3 -fno-omit-frame-pointer \
+           -fsanitize=address,undefined
+LDFLAGS += -fsanitize=address,undefined
+else
+BUILD   := build/release
+endif
 
 SRCS := $(wildcard $(SRC_DIR)/*.c)
 OBJS := $(SRCS:$(SRC_DIR)/%.c=$(BUILD)/%.o)
 DEPS := $(OBJS:.o=.d)
+BIN  := $(BUILD)/$(TARGET)
 
-.PHONY: all clean run debug
+.PHONY: all debug run strict clean
 
-all: $(BUILD)/$(TARGET)
+all: $(BIN)
 
-$(BUILD)/$(TARGET): $(OBJS)
+$(BIN): $(OBJS)
 	$(CC) $(LDFLAGS) $^ -o $@ $(LDLIBS)
 
 $(BUILD)/%.o: $(SRC_DIR)/%.c | $(BUILD)
@@ -25,14 +36,19 @@ $(BUILD)/%.o: $(SRC_DIR)/%.c | $(BUILD)
 $(BUILD):
 	mkdir -p $@
 
-debug: CFLAGS := -std=c11 -Wall -Wextra -O0 -g3 -fsanitize=address,undefined
-debug: LDFLAGS += -fsanitize=address,undefined
-debug: clean all
+debug:
+	$(MAKE) DEBUG=1
 
 run: all
-	./$(BUILD)/$(TARGET)
+	./$(BIN) $(ARGS)
+
+strict:
+	@for f in $(SRCS); do \
+	    $(CC) -I$(INC_DIR) -std=c11 $(WARN) -Wconversion -Wsign-conversion \
+	        -fsyntax-only $$f; \
+	done
 
 clean:
-	rm -rf $(BUILD)
+	rm -rf build
 
 -include $(DEPS)
