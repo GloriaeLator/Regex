@@ -23,7 +23,7 @@ OBJS := $(SRCS:$(SRC_DIR)/%.c=$(BUILD)/%.o)
 DEPS := $(OBJS:.o=.d)
 BIN  := $(BUILD)/$(TARGET)
 
-.PHONY: all debug run strict clean
+.PHONY: all debug run strict test bench clean
 
 all: $(BIN)
 
@@ -47,6 +47,14 @@ strict:
 	    $(CC) -I$(INC_DIR) -std=c11 $(WARN) -Wconversion -Wsign-conversion \
 	        -fsyntax-only $$f; \
 	done
+
+# every error message: make test  (sanitizer build: make test DEBUG=1)
+test: all
+	test/errors.sh $(BIN)
+
+# make bench BENCH_ARGS='5000000 5'   (lines, runs)
+bench:
+	test/bench.sh $(BENCH_ARGS)
 
 clean:
 	rm -rf build
