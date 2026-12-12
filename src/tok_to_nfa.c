@@ -30,7 +30,7 @@ static void eval_op (TokenType op, NFAFragment* frag_stack, int* f_top)
 #define FAIL(m)  do { *err = (m); return false; } while (0)
 
 // compiles regex_str into *out; on a syntax error returns false and sets *err
-static bool regex_to_nfa(const char* regex_str, NFAFragment* out, const char** err)
+bool regex_to_nfa(const char* regex_str, NFAFragment* out, const char** err)
 {
     Token tokens[MAX_STACK];
     int tok_count = 0;
