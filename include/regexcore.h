@@ -61,6 +61,7 @@ NFAFragment opt_frag(NFAFragment);
 NFAFragment star_frag(NFAFragment);
 
 void make_dfa(const NFAFragment*);
+void min_dfa(void);
 
 bool match_dfa(const char *);
 

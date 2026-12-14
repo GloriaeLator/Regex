@@ -3,13 +3,14 @@
 # usage: test/bench.sh [lines] [runs]      (default: 1000000 lines, 5 runs)
 #
 # Every tool counts the lines that match in full:
-#   ours     build/bench_lines PATTERN FILE
+#   ours     $BENCH_BIN PATTERN FILE (default build/release/bench_lines)
 #   grep     grep -xcE PATTERN FILE           (LC_ALL=C, byte semantics)
 #   rg       rg -xc --no-unicode PATTERN FILE
 # Each time is wall-clock for the whole process (start-up, compile, read,
 # match), best and median of RUNS. Match counts must agree across tools.
 # Patterns stick to syntax all three read the same way: literals, [...],
-# [^...], *, |, (), {m,n}. A '.' is written as [.] since ours has no wildcard.
+# [^...], *, +, ?, |, (), {m,n}. A '.' is written as [.] since ours has no
+# wildcard.
 
 set -u
 cd "$(dirname "$0")/.."
@@ -20,10 +21,12 @@ GREP=$(command -v -p grep)
 RG=$(command -v rg || true)
 export LC_ALL=C
 
-mkdir -p build
-gcc -std=c11 -O2 -Iinclude -o build/bench_lines test/bench_lines.c \
-    src/match-dfa.c src/nfa-to-dfa.c src/parse.c src/regexcore.c src/tok_to_nfa.c \
-    || exit 1
+# built by the Makefile from the same objects as the regex binary;
+# `make bench` passes BENCH_BIN, run directly we (re)build the release one
+if [ -z "${BENCH_BIN:-}" ]; then
+    BENCH_BIN=build/release/bench_lines
+    make -s bench-bin >/dev/null || exit 1
+fi
 
 DATA=$(mktemp -d)
 trap 'rm -rf "$DATA"' EXIT
@@ -80,7 +83,7 @@ echo
 printf '%-28s %-16s %-16s %-16s %s\n' pattern ours grep rg matches
 mismatch=0
 for p in "${PATTERNS[@]}"; do
-    read -r ob om oc <<<"$(time_cmd build/bench_lines "$p" "$FILE")"
+    read -r ob om oc <<<"$(time_cmd "$BENCH_BIN" "$p" "$FILE")"
     read -r gb gm gc <<<"$(time_cmd "$GREP" -xcE "$p" "$FILE")"
     if [ -n "$RG" ]; then
         read -r rb rm rc <<<"$(time_cmd "$RG" -xc --no-unicode --no-config "$p" "$FILE")"

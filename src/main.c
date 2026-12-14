@@ -20,6 +20,7 @@ int main(int argc, char** argv) {
 
     // nfa to dfa part
     make_dfa(&nfa_frag);
+    min_dfa();
 
     // dfa to render part
     for (int i = 2; i < argc; i++) {

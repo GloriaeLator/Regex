@@ -20,6 +20,8 @@ const char* lex_tok(const char* re, Token* tok)
         case ')': tok->type = TOK_RPAREN; return re+1;
         case '|': tok->type = TOK_ALT; return re+1;
         case '*': tok->type = TOK_STAR; return re+1;
+        case '+': tok->type = TOK_REP; tok->min_rep = 1; tok->max_rep = -1; return re+1;
+        case '?': tok->type = TOK_REP; tok->min_rep = 0; tok->max_rep = 1; return re+1;
         case '[':
         {
             re++;

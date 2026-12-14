@@ -33,6 +33,7 @@ int main(int argc, char **argv)
         return 2;
     }
     make_dfa(&frag);
+    min_dfa();
 
     long count = 0;
     char *line = buf, *end = buf + size;

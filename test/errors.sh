@@ -68,6 +68,19 @@ expect_err "empty pattern or missing operand at the end" ''
 expect_err "empty pattern or missing operand at the end" 'a|'
 expect_err "pattern too long" "$(printf 'a%.0s' $(seq 600))"
 
+echo "+ and ? (same checks as *)"
+expect_err "nothing to repeat"                          '+a'
+expect_err "nothing to repeat"                          '?a'
+expect_err "nothing to repeat"                          'a|+'
+expect_err "nothing to repeat"                          '(?)'
+expect_err "nothing to repeat"                          '++'
+expect_err "missing operand before '|'"                 '(|?)'
+expect_err "missing operand before '|'"                 '|+'
+expect_err "empty group or missing operand before ')'" '()+'
+expect_err "empty group or missing operand before ')'" '(a|)?'
+expect_err "unmatched '('"                              '(a+'
+expect_err "unmatched ')'"                              'a?)'
+
 echo "size limits (regexcore.c, nfa-to-dfa.c)"
 expect_err "Error: Compilation Error, NFA nodes limit exceeded" '(ab){1000}'
 expect_err "Error: Compilation Error, DFA states limit exceeded" '(a|b)*a(a|b){10}'
